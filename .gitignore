@@ -28,3 +28,7 @@ src/xgo_existing/
 
 # --- DDS / launch tmp ---
 launch_params_*
+
+# --- Local-only spec / instructions for the Claude Code agent.
+#     Kept out of the public repo per author preference. ---
+CLAUDE.md

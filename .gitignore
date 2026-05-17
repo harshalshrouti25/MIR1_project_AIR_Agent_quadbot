@@ -1,0 +1,30 @@
+# --- colcon build outputs ---
+build/
+install/
+log/
+
+# --- Python caches ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# --- ML model weights (auto-downloaded by ultralytics on first run) ---
+*.pt
+*.engine
+*.onnx
+
+# --- Editor / OS detritus ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# --- Third-party clone of the previous repo: lives separately at
+#     https://github.com/harshalshrouti25/Quadruped-bot_Robotic-control-and-navigation
+#     Cloned locally for reference only; not part of this project's history. ---
+src/xgo_existing/
+
+# --- DDS / launch tmp ---
+launch_params_*

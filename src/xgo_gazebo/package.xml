@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>xgo_gazebo</name>
+  <version>0.1.0</version>
+  <description>
+    AIR-Agent: Gazebo Classic 11 simulation assets for the XGo quadruped --
+    an indoor room world (6x6x3m) populated with table, chair, boxes and a
+    human figure, plus the sim.launch.py that spawns the robot with all
+    sensor plugins active (camera, IMU, LIDAR, front+rear ultrasounds).
+    Author: Harshal Shrouti | MSc Intelligent Robotics | University of Galway.
+  </description>
+
+  <maintainer email="harshalshrouti25@gmail.com">Harshal Shrouti</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>xgo_description</exec_depend>
+  <exec_depend>gazebo_ros</exec_depend>
+  <exec_depend>gazebo_plugins</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>joint_state_publisher</exec_depend>
+  <exec_depend>xacro</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

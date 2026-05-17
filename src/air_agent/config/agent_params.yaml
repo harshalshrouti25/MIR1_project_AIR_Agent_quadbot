@@ -1,0 +1,53 @@
+# agent_params.yaml
+# AIR-Agent: Autonomous Indoor Robot with Agentic AI
+# Component: Default ROS2 parameters for the five agent nodes.
+# Author: Harshal Shrouti | MSc Intelligent Robotics | University of Galway
+#
+# Used by air_agent/launch/agents.launch.py and full_system.launch.py.
+# Override on the command line with: --ros-args -p <param>:=<value>
+# or by loading a different YAML via --params-file <path>.
+
+perception_node:
+  ros__parameters:
+    # SIMULATION DEFAULT: bypass YOLO and synthesise /detections from
+    # /model_states. Reason: the world's objects are untextured primitives
+    # that YOLO COCO scores below 0.05 even on the chair, so the find_person
+    # mission can never succeed via real inference. Ground-truth mode lets
+    # the planner -> executor -> report pipeline be demoed end-to-end.
+    # Flip use_gazebo_ground_truth to false (and raise confidence_threshold
+    # back to 0.40) before any real-robot deployment.
+    use_gazebo_ground_truth: true
+    gt_max_range_m: 8.0
+    gt_horizontal_fov_deg: 60.0
+    # YOLO-only knobs (ignored when use_gazebo_ground_truth=true):
+    confidence_threshold: 0.40
+    inference_rate_hz: 10.0
+    model_name: yolov10n.pt
+    fallback_model: yolov8n.pt
+    frame_id: camera_link
+    publish_annotated: true
+
+sensor_fusion_node:
+  ros__parameters:
+    grid_size_cells: 100        # 100 x 100 cells
+    grid_resolution_m: 0.10     # 10 cm per cell -> 10 m x 10 m world coverage
+    grid_frame: map
+    pose_alpha: 0.98            # complementary filter weight on odom yaw
+    map_publish_rate_hz: 1.0
+    pose_publish_rate_hz: 10.0
+    status_publish_rate_hz: 2.0
+
+mission_planner:
+  ros__parameters:
+    # Default to rule-based templates. Flip use_ollama to true once the RB3
+    # is online and serving llama3.1 at ollama_host.
+    use_ollama: false
+    ollama_host: http://localhost:11434
+    ollama_model: llama3.1:8b
+
+action_executor:
+  ros__parameters:
+    # simulation_mode=true publishes to /cmd_vel for Gazebo's planar_move.
+    # Set false on the real robot so xgolib SDK calls are issued instead.
+    simulation_mode: true
+    tick_hz: 10.0

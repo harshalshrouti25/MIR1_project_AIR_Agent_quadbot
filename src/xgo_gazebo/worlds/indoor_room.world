@@ -1,0 +1,374 @@
+<?xml version="1.0"?>
+<!--
+  indoor_room.world
+  AIR-Agent: Phase 2 Gazebo Classic world. A single 6x6x3m indoor room with:
+    - floor + ceiling + 4 walls (door gap in north wall)
+    - 1 table, 1 chair, 2 small obstacle boxes
+    - 1 primitive person figure (cylinder torso + sphere head + limbs)
+    - overhead directional light + ambient + a sun for outdoor consistency
+  Robot is spawned externally via sim.launch.py at (0, 0, 0.05).
+  Author: Harshal Shrouti | MSc Intelligent Robotics | University of Galway
+-->
+<sdf version="1.6">
+  <world name="indoor_room">
+
+    <!-- =========================================================== -->
+    <!-- Physics + scene                                              -->
+    <!-- =========================================================== -->
+    <physics name="default_physics" default="0" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+
+    <scene>
+      <ambient>0.6 0.6 0.6 1</ambient>
+      <background>0.85 0.85 0.9 1</background>
+      <shadows>true</shadows>
+    </scene>
+
+    <!-- gazebo_ros_state publishes /model_states and /link_states, which the
+         perception_node consumes in sim_ground_truth mode. Update rate kept
+         low (20 Hz) - perception only ticks at 10 Hz and just needs the
+         freshest sample, so flooding the bus with 1 kHz updates is wasteful.
+         Also exposes the /set_entity_state and /get_entity_state services. -->
+    <plugin name="gazebo_ros_state" filename="libgazebo_ros_state.so">
+      <ros>
+        <namespace>/</namespace>
+      </ros>
+      <update_rate>20.0</update_rate>
+    </plugin>
+
+    <!-- =========================================================== -->
+    <!-- Lighting                                                     -->
+    <!-- =========================================================== -->
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 8 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>20</range><constant>0.9</constant>
+        <linear>0.01</linear><quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.3 0.4 -1.0</direction>
+    </light>
+
+    <light name="ceiling_light" type="point">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 2.9 0 0 0</pose>
+      <diffuse>1.0 0.95 0.85 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+      <attenuation>
+        <range>10</range><constant>0.5</constant>
+        <linear>0.05</linear><quadratic>0.0</quadratic>
+      </attenuation>
+    </light>
+
+    <!-- =========================================================== -->
+    <!-- Floor + ceiling                                              -->
+    <!-- =========================================================== -->
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+
+    <model name="room_ceiling">
+      <static>true</static>
+      <pose>0 0 3.0 0 0 0</pose>
+      <link name="link">
+        <collision name="c">
+          <geometry><box><size>6 6 0.05</size></box></geometry>
+        </collision>
+        <visual name="v">
+          <geometry><box><size>6 6 0.05</size></box></geometry>
+          <material>
+            <ambient>0.95 0.95 0.95 1</ambient>
+            <diffuse>0.95 0.95 0.95 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- =========================================================== -->
+    <!-- Walls (room is centred on origin)                            -->
+    <!--   +X = north, -X = south, +Y = west, -Y = east               -->
+    <!--   North wall has a 0.9m wide x 2m tall door opening at Y=0   -->
+    <!-- =========================================================== -->
+
+    <!-- South wall: solid -->
+    <model name="wall_south">
+      <static>true</static>
+      <pose>-3.0 0 1.5 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.2 6 3</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.2 6 3</size></box></geometry>
+          <material>
+            <ambient>0.85 0.82 0.75 1</ambient>
+            <diffuse>0.85 0.82 0.75 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- East wall: solid -->
+    <model name="wall_east">
+      <static>true</static>
+      <pose>0 -3.0 1.5 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>6 0.2 3</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>6 0.2 3</size></box></geometry>
+          <material>
+            <ambient>0.85 0.82 0.75 1</ambient>
+            <diffuse>0.85 0.82 0.75 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- West wall: solid -->
+    <model name="wall_west">
+      <static>true</static>
+      <pose>0 3.0 1.5 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>6 0.2 3</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>6 0.2 3</size></box></geometry>
+          <material>
+            <ambient>0.85 0.82 0.75 1</ambient>
+            <diffuse>0.85 0.82 0.75 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- North wall: split into 3 pieces around a 0.9m wide x 2m tall door -->
+    <!-- gap at Y=0. Left segment + right segment + lintel above. -->
+    <model name="wall_north_left">
+      <static>true</static>
+      <pose>3.0 1.725 1.5 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.2 2.55 3</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.2 2.55 3</size></box></geometry>
+          <material>
+            <ambient>0.85 0.82 0.75 1</ambient>
+            <diffuse>0.85 0.82 0.75 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_north_right">
+      <static>true</static>
+      <pose>3.0 -1.725 1.5 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.2 2.55 3</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.2 2.55 3</size></box></geometry>
+          <material>
+            <ambient>0.85 0.82 0.75 1</ambient>
+            <diffuse>0.85 0.82 0.75 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_north_lintel">
+      <static>true</static>
+      <pose>3.0 0 2.5 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.2 0.9 1</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.2 0.9 1</size></box></geometry>
+          <material>
+            <ambient>0.85 0.82 0.75 1</ambient>
+            <diffuse>0.85 0.82 0.75 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- =========================================================== -->
+    <!-- Furniture                                                    -->
+    <!-- =========================================================== -->
+
+    <!-- Table: 1.2 x 0.6 x 0.75m, at (2, 1, 0)  -- top centred at z=0.75 -->
+    <model name="table">
+      <static>true</static>
+      <pose>2.0 1.0 0.0 0 0 0</pose>
+      <link name="top">
+        <pose>0 0 0.72 0 0 0</pose>
+        <collision name="c"><geometry><box><size>1.2 0.6 0.06</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>1.2 0.6 0.06</size></box></geometry>
+          <material><ambient>0.55 0.35 0.15 1</ambient><diffuse>0.55 0.35 0.15 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="leg_fl">
+        <pose>0.55 0.25 0.36 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.05 0.05 0.72</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.05 0.05 0.72</size></box></geometry>
+          <material><ambient>0.40 0.25 0.10 1</ambient><diffuse>0.40 0.25 0.10 1</diffuse></material></visual>
+      </link>
+      <link name="leg_fr">
+        <pose>0.55 -0.25 0.36 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.05 0.05 0.72</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.05 0.05 0.72</size></box></geometry>
+          <material><ambient>0.40 0.25 0.10 1</ambient><diffuse>0.40 0.25 0.10 1</diffuse></material></visual>
+      </link>
+      <link name="leg_rl">
+        <pose>-0.55 0.25 0.36 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.05 0.05 0.72</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.05 0.05 0.72</size></box></geometry>
+          <material><ambient>0.40 0.25 0.10 1</ambient><diffuse>0.40 0.25 0.10 1</diffuse></material></visual>
+      </link>
+      <link name="leg_rr">
+        <pose>-0.55 -0.25 0.36 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.05 0.05 0.72</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.05 0.05 0.72</size></box></geometry>
+          <material><ambient>0.40 0.25 0.10 1</ambient><diffuse>0.40 0.25 0.10 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Chair: 0.5 x 0.5 x 0.9m, at (2, 0, 0)  -- seat at z=0.45, back to z=0.9 -->
+    <model name="chair">
+      <static>true</static>
+      <pose>2.0 0.0 0.0 0 0 0</pose>
+      <link name="seat">
+        <pose>0 0 0.45 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.5 0.5 0.05</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.5 0.5 0.05</size></box></geometry>
+          <material><ambient>0.30 0.30 0.35 1</ambient><diffuse>0.30 0.30 0.35 1</diffuse></material></visual>
+      </link>
+      <link name="back">
+        <pose>-0.22 0 0.68 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.05 0.5 0.45</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.05 0.5 0.45</size></box></geometry>
+          <material><ambient>0.30 0.30 0.35 1</ambient><diffuse>0.30 0.30 0.35 1</diffuse></material></visual>
+      </link>
+      <link name="leg_fl">
+        <pose>0.20 0.20 0.22 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.04 0.04 0.45</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.04 0.04 0.45</size></box></geometry>
+          <material><ambient>0.20 0.20 0.22 1</ambient><diffuse>0.20 0.20 0.22 1</diffuse></material></visual>
+      </link>
+      <link name="leg_fr">
+        <pose>0.20 -0.20 0.22 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.04 0.04 0.45</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.04 0.04 0.45</size></box></geometry>
+          <material><ambient>0.20 0.20 0.22 1</ambient><diffuse>0.20 0.20 0.22 1</diffuse></material></visual>
+      </link>
+      <link name="leg_rl">
+        <pose>-0.20 0.20 0.22 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.04 0.04 0.45</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.04 0.04 0.45</size></box></geometry>
+          <material><ambient>0.20 0.20 0.22 1</ambient><diffuse>0.20 0.20 0.22 1</diffuse></material></visual>
+      </link>
+      <link name="leg_rr">
+        <pose>-0.20 -0.20 0.22 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.04 0.04 0.45</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.04 0.04 0.45</size></box></geometry>
+          <material><ambient>0.20 0.20 0.22 1</ambient><diffuse>0.20 0.20 0.22 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Box obstacle #1: 0.3m cube at (1, -2, 0.15) -->
+    <model name="box_1">
+      <static>true</static>
+      <pose>1.0 -2.0 0.15 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.3 0.3 0.3</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.3 0.3 0.3</size></box></geometry>
+          <material><ambient>0.85 0.55 0.20 1</ambient><diffuse>0.85 0.55 0.20 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Box obstacle #2: 0.3m cube at (-1.5, 1.5, 0.15) -->
+    <model name="box_2">
+      <static>true</static>
+      <pose>-1.5 1.5 0.15 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.3 0.3 0.3</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.3 0.3 0.3</size></box></geometry>
+          <material><ambient>0.20 0.55 0.85 1</ambient><diffuse>0.20 0.55 0.85 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- =========================================================== -->
+    <!-- Primitive person figure at (3, 2, 0). Total height ~1.7m.    -->
+    <!-- Built from box+cylinders+sphere so it looks human-ish and is -->
+    <!-- recognisable by YOLO as "person" in Phase 3. Skin tone =     -->
+    <!-- face, shirt = light blue, pants = dark grey.                 -->
+    <!-- =========================================================== -->
+    <model name="person_standing">
+      <static>true</static>
+      <!-- CLAUDE.md spec'd (3, 2, 0) but that intersects the north wall
+           (wall x in [2.9, 3.1]). Moved to (2.5, 2, 0) so the figure sits
+           fully inside the room. -->
+      <pose>2.5 2.0 0.0 0 0 -1.5707</pose>  <!-- facing -Y (toward robot) -->
+
+      <!-- Legs (two cylinders, 0.8m tall, radius 0.08m) -->
+      <link name="leg_left">
+        <pose>0 0.10 0.40 0 0 0</pose>
+        <collision name="c"><geometry><cylinder><radius>0.08</radius><length>0.80</length></cylinder></geometry></collision>
+        <visual name="v">
+          <geometry><cylinder><radius>0.08</radius><length>0.80</length></cylinder></geometry>
+          <material><ambient>0.15 0.15 0.20 1</ambient><diffuse>0.15 0.15 0.20 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="leg_right">
+        <pose>0 -0.10 0.40 0 0 0</pose>
+        <collision name="c"><geometry><cylinder><radius>0.08</radius><length>0.80</length></cylinder></geometry></collision>
+        <visual name="v">
+          <geometry><cylinder><radius>0.08</radius><length>0.80</length></cylinder></geometry>
+          <material><ambient>0.15 0.15 0.20 1</ambient><diffuse>0.15 0.15 0.20 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- Torso (box, 0.40 wide x 0.20 deep x 0.60 tall) -->
+      <link name="torso">
+        <pose>0 0 1.10 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.20 0.40 0.60</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.20 0.40 0.60</size></box></geometry>
+          <material><ambient>0.25 0.45 0.70 1</ambient><diffuse>0.25 0.45 0.70 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- Arms (two cylinders along the sides) -->
+      <link name="arm_left">
+        <pose>0 0.25 1.05 0 0 0</pose>
+        <collision name="c"><geometry><cylinder><radius>0.06</radius><length>0.65</length></cylinder></geometry></collision>
+        <visual name="v">
+          <geometry><cylinder><radius>0.06</radius><length>0.65</length></cylinder></geometry>
+          <material><ambient>0.25 0.45 0.70 1</ambient><diffuse>0.25 0.45 0.70 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="arm_right">
+        <pose>0 -0.25 1.05 0 0 0</pose>
+        <collision name="c"><geometry><cylinder><radius>0.06</radius><length>0.65</length></cylinder></geometry></collision>
+        <visual name="v">
+          <geometry><cylinder><radius>0.06</radius><length>0.65</length></cylinder></geometry>
+          <material><ambient>0.25 0.45 0.70 1</ambient><diffuse>0.25 0.45 0.70 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- Head (sphere) -->
+      <link name="head">
+        <pose>0 0 1.55 0 0 0</pose>
+        <collision name="c"><geometry><sphere><radius>0.12</radius></sphere></geometry></collision>
+        <visual name="v">
+          <geometry><sphere><radius>0.12</radius></sphere></geometry>
+          <material><ambient>0.95 0.78 0.65 1</ambient><diffuse>0.95 0.78 0.65 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

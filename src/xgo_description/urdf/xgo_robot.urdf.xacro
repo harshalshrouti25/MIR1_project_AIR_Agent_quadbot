@@ -1,0 +1,595 @@
+<?xml version="1.0"?>
+<!--
+  xgo_robot.urdf.xacro
+  AIR-Agent: Autonomous Indoor Robot with Agentic AI
+  Component: Phase 1 URDF/xacro of the XGo V2 quadruped (Agent 5 actuation target)
+  Author: Harshal Shrouti | MSc Intelligent Robotics | University of Galway
+
+  Geometry approximates XGo V2 with primitive boxes/cylinders (no mesh files):
+    body  18 x 12 x 6 cm   legs 8+8 cm   head 5 x 5 x 4 cm   arm stub 8 cm
+  Sensor mount frames (camera, IMU, LIDAR, ultrasound x2) are placed here as
+  fixed child links. Gazebo sensor plugins are attached to them in Phase 2.
+-->
+<robot name="xgo_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ============================================================== -->
+  <!-- Constants                                                       -->
+  <!-- ============================================================== -->
+  <xacro:property name="body_x"   value="0.18"/>
+  <xacro:property name="body_y"   value="0.12"/>
+  <xacro:property name="body_z"   value="0.06"/>
+  <xacro:property name="body_m"   value="0.80"/>
+
+  <xacro:property name="upper_l" value="0.08"/>
+  <xacro:property name="upper_r" value="0.012"/>
+  <xacro:property name="upper_m" value="0.05"/>
+
+  <xacro:property name="lower_l" value="0.08"/>
+  <xacro:property name="lower_r" value="0.010"/>
+  <xacro:property name="lower_m" value="0.04"/>
+
+  <xacro:property name="foot_r"  value="0.010"/>
+  <xacro:property name="foot_m"  value="0.010"/>
+
+  <xacro:property name="head_x"  value="0.05"/>
+  <xacro:property name="head_y"  value="0.05"/>
+  <xacro:property name="head_z"  value="0.04"/>
+  <xacro:property name="head_m"  value="0.10"/>
+
+  <xacro:property name="arm_l"   value="0.08"/>
+  <xacro:property name="arm_r"   value="0.010"/>
+  <xacro:property name="arm_m"   value="0.03"/>
+
+  <!-- Hip mount offsets (body half-extents minus a small inset). -->
+  <xacro:property name="hip_x"   value="0.07"/>
+  <xacro:property name="hip_y"   value="0.05"/>
+  <xacro:property name="hip_z"   value="-0.03"/>
+
+  <!-- ============================================================== -->
+  <!-- Reusable inertia macros                                         -->
+  <!-- ============================================================== -->
+  <xacro:macro name="inertia_box" params="m x y z">
+    <inertial>
+      <mass value="${m}"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia
+        ixx="${m*(y*y + z*z)/12.0}" ixy="0.0" ixz="0.0"
+        iyy="${m*(x*x + z*z)/12.0}" iyz="0.0"
+        izz="${m*(x*x + y*y)/12.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="inertia_cyl_z" params="m r h">
+    <inertial>
+      <mass value="${m}"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia
+        ixx="${m*(3*r*r + h*h)/12.0}" ixy="0.0" ixz="0.0"
+        iyy="${m*(3*r*r + h*h)/12.0}" iyz="0.0"
+        izz="${m*r*r/2.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="inertia_sphere" params="m r">
+    <inertial>
+      <mass value="${m}"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia
+        ixx="${2.0*m*r*r/5.0}" ixy="0.0" ixz="0.0"
+        iyy="${2.0*m*r*r/5.0}" iyz="0.0"
+        izz="${2.0*m*r*r/5.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- ============================================================== -->
+  <!-- Gazebo material colors                                          -->
+  <!-- ============================================================== -->
+  <material name="xgo_grey">   <color rgba="0.25 0.25 0.27 1.0"/></material>
+  <material name="xgo_black">  <color rgba="0.05 0.05 0.05 1.0"/></material>
+  <material name="xgo_silver"> <color rgba="0.75 0.75 0.78 1.0"/></material>
+  <material name="xgo_red">    <color rgba="0.80 0.10 0.10 1.0"/></material>
+  <material name="xgo_blue">   <color rgba="0.10 0.30 0.80 1.0"/></material>
+
+  <!-- ============================================================== -->
+  <!-- Root + body                                                     -->
+  <!-- ============================================================== -->
+  <!-- base_footprint sits at ground level; base_link is the body center
+       lifted so the feet (at body_z/2 + upper_l + lower_l + foot_r below
+       base_link) just touch the ground when legs are at zero angle. -->
+  <link name="base_footprint"/>
+
+  <joint name="base_footprint_to_base_link" type="fixed">
+    <parent link="base_footprint"/>
+    <child  link="base_link"/>
+    <origin xyz="0 0 ${-hip_z + upper_l + lower_l + foot_r}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="${body_x} ${body_y} ${body_z}"/></geometry>
+      <material name="xgo_grey"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="${body_x} ${body_y} ${body_z}"/></geometry>
+    </collision>
+    <xacro:inertia_box m="${body_m}" x="${body_x}" y="${body_y}" z="${body_z}"/>
+  </link>
+
+  <gazebo reference="base_link">
+    <material>Gazebo/DarkGrey</material>
+    <!-- Friction set to 0 so the gazebo_ros_planar_move plugin (Phase 4)
+         can drag the model without fighting ground contact. The robot is
+         not walking; planar_move sets velocity directly. -->
+    <mu1>0.0</mu1>
+    <mu2>0.0</mu2>
+  </gazebo>
+
+<!-- ============================================================== -->
+  <!-- Leg macro: hip (revolute Y) + upper -> knee (revolute Y) +      -->
+  <!-- lower -> foot (fixed sphere).                                    -->
+  <!-- side_x: +1 front, -1 rear     side_y: +1 left, -1 right          -->
+  <!-- ============================================================== -->
+  <xacro:macro name="xgo_leg" params="name side_x side_y">
+
+    <!-- Hip joint - FIXED for Phase 1 visualization.
+         Without a joint controller, a revolute joint will collapse under
+         gravity in Gazebo even with heavy damping (impact at spawn pushes
+         past joint limits). Phase 5 (action executor) will convert this
+         back to revolute and bind it to a ros2_control PID position
+         controller so the leg can be commanded by gait code. -->
+    <joint name="${name}_hip_joint" type="fixed">
+      <parent link="base_link"/>
+      <child  link="${name}_upper_link"/>
+      <origin xyz="${side_x*hip_x} ${side_y*hip_y} ${hip_z}" rpy="0 0 0"/>
+    </joint>
+
+    <link name="${name}_upper_link">
+      <visual>
+        <origin xyz="0 0 ${-upper_l/2.0}" rpy="0 0 0"/>
+        <geometry><cylinder length="${upper_l}" radius="${upper_r}"/></geometry>
+        <material name="xgo_black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${-upper_l/2.0}" rpy="0 0 0"/>
+        <geometry><cylinder length="${upper_l}" radius="${upper_r}"/></geometry>
+      </collision>
+      <xacro:inertia_cyl_z m="${upper_m}" r="${upper_r}" h="${upper_l}"/>
+    </link>
+
+    <gazebo reference="${name}_upper_link">
+      <material>Gazebo/Black</material>
+      <mu1>0.0</mu1><mu2>0.0</mu2>
+    </gazebo>
+
+    <!-- Knee joint - FIXED for Phase 1 (see hip_joint comment). -->
+    <joint name="${name}_knee_joint" type="fixed">
+      <parent link="${name}_upper_link"/>
+      <child  link="${name}_lower_link"/>
+      <origin xyz="0 0 ${-upper_l}" rpy="0 0 0"/>
+    </joint>
+
+    <link name="${name}_lower_link">
+      <visual>
+        <origin xyz="0 0 ${-lower_l/2.0}" rpy="0 0 0"/>
+        <geometry><cylinder length="${lower_l}" radius="${lower_r}"/></geometry>
+        <material name="xgo_black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${-lower_l/2.0}" rpy="0 0 0"/>
+        <geometry><cylinder length="${lower_l}" radius="${lower_r}"/></geometry>
+      </collision>
+      <xacro:inertia_cyl_z m="${lower_m}" r="${lower_r}" h="${lower_l}"/>
+    </link>
+
+    <gazebo reference="${name}_lower_link">
+      <material>Gazebo/Black</material>
+      <mu1>0.0</mu1><mu2>0.0</mu2>
+    </gazebo>
+
+    <!-- Foot (fixed, sphere) -->
+    <joint name="${name}_foot_joint" type="fixed">
+      <parent link="${name}_lower_link"/>
+      <child  link="${name}_foot_link"/>
+      <origin xyz="0 0 ${-lower_l}" rpy="0 0 0"/>
+    </joint>
+
+    <link name="${name}_foot_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><sphere radius="${foot_r}"/></geometry>
+        <material name="xgo_black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><sphere radius="${foot_r}"/></geometry>
+      </collision>
+      <xacro:inertia_sphere m="${foot_m}" r="${foot_r}"/>
+    </link>
+
+    <!-- Foot friction set to 0 (was 1.5) so the planar_move plugin from
+         Phase 4 can drive the model. With real walking gait (Phase 5+
+         ros2_control + xgolib) we'll restore high friction. -->
+    <gazebo reference="${name}_foot_link">
+      <material>Gazebo/Black</material>
+      <mu1>0.0</mu1>
+      <mu2>0.0</mu2>
+      <kp>1e6</kp>
+      <kd>10.0</kd>
+    </gazebo>
+
+  </xacro:macro>
+
+  <!-- Instantiate the four legs.                                      -->
+  <xacro:xgo_leg name="fl" side_x=" 1" side_y=" 1"/>
+  <xacro:xgo_leg name="fr" side_x=" 1" side_y="-1"/>
+  <xacro:xgo_leg name="rl" side_x="-1" side_y=" 1"/>
+  <xacro:xgo_leg name="rr" side_x="-1" side_y="-1"/>
+
+  <!-- ============================================================== -->
+  <!-- Head (fixed)                                                    -->
+  <!-- ============================================================== -->
+  <joint name="head_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="head_link"/>
+    <origin xyz="${body_x/2.0 - head_x/2.0} 0 ${body_z/2.0 + head_z/2.0}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="head_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="${head_x} ${head_y} ${head_z}"/></geometry>
+      <material name="xgo_silver"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="${head_x} ${head_y} ${head_z}"/></geometry>
+    </collision>
+    <xacro:inertia_box m="${head_m}" x="${head_x}" y="${head_y}" z="${head_z}"/>
+  </link>
+
+  <gazebo reference="head_link">
+    <material>Gazebo/Silver</material>
+  </gazebo>
+
+  <!-- ============================================================== -->
+  <!-- Arm stub (FIXED for Phase 1, see hip_joint comment).            -->
+  <!-- Phase 5 will convert this to revolute and bind a position       -->
+  <!-- controller for gripper articulation.                            -->
+  <!-- ============================================================== -->
+  <!-- arm_link cylinder geometry is laid out along the link's local +Z axis
+       (URDF cylinder convention). Rotating the joint by +pi/2 around Y maps
+       that +Z onto world +X, so the visual extends FORWARD out of the body
+       face instead of backward into the body (which was the earlier bug). -->
+  <joint name="arm_base_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="arm_link"/>
+    <origin xyz="${body_x/2.0} 0 0" rpy="0 ${pi/2.0} 0"/>
+  </joint>
+
+  <link name="arm_link">
+    <visual>
+      <origin xyz="0 0 ${arm_l/2.0}" rpy="0 0 0"/>
+      <geometry><cylinder length="${arm_l}" radius="${arm_r}"/></geometry>
+      <material name="xgo_red"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${arm_l/2.0}" rpy="0 0 0"/>
+      <geometry><cylinder length="${arm_l}" radius="${arm_r}"/></geometry>
+    </collision>
+    <xacro:inertia_cyl_z m="${arm_m}" r="${arm_r}" h="${arm_l}"/>
+  </link>
+
+  <gazebo reference="arm_link">
+    <material>Gazebo/Red</material>
+  </gazebo>
+
+  <!-- ============================================================== -->
+  <!-- Sensor mount frames (fixed). Phase 2 attaches Gazebo plugins.   -->
+  <!-- ============================================================== -->
+  <!-- Camera: on the front face of the head, pointing forward (+X).   -->
+  <joint name="camera_mount_joint" type="fixed">
+    <parent link="head_link"/>
+    <child  link="camera_link"/>
+    <origin xyz="${head_x/2.0} 0 0" rpy="0 0 0"/>
+  </joint>
+  <link name="camera_link">
+    <visual>
+      <origin xyz="0.005 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.010 0.025 0.012"/></geometry>
+      <material name="xgo_blue"/>
+    </visual>
+  </link>
+  <gazebo reference="camera_link"><material>Gazebo/Blue</material></gazebo>
+
+  <!-- ROS camera convention frame (Z forward, X right, Y down) -->
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child  link="camera_link_optical"/>
+    <origin xyz="0 0 0" rpy="${-pi/2.0} 0 ${-pi/2.0}"/>
+  </joint>
+  <link name="camera_link_optical"/>
+
+  <!-- IMU: center of body. -->
+  <joint name="imu_mount_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="imu_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+  <link name="imu_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.015 0.015 0.005"/></geometry>
+      <material name="xgo_silver"/>
+    </visual>
+  </link>
+
+  <!-- LIDAR: on top of body. -->
+  <joint name="laser_mount_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="laser_link"/>
+    <origin xyz="0 0 ${body_z/2.0 + 0.015}" rpy="0 0 0"/>
+  </joint>
+  <link name="laser_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><cylinder length="0.03" radius="0.025"/></geometry>
+      <material name="xgo_black"/>
+    </visual>
+  </link>
+  <gazebo reference="laser_link"><material>Gazebo/Black</material></gazebo>
+
+  <!-- Ultrasound (front): front face of body, pointing +X. -->
+  <joint name="ultrasound_front_mount_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="ultrasound_front_link"/>
+    <origin xyz="${body_x/2.0} 0 ${-body_z/4.0}" rpy="0 0 0"/>
+  </joint>
+  <link name="ultrasound_front_link">
+    <visual>
+      <origin xyz="0.005 0 0" rpy="0 ${pi/2.0} 0"/>
+      <geometry><cylinder length="0.010" radius="0.008"/></geometry>
+      <material name="xgo_silver"/>
+    </visual>
+  </link>
+
+  <!-- Ultrasound (rear): rear face of body, pointing -X. -->
+  <joint name="ultrasound_rear_mount_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="ultrasound_rear_link"/>
+    <origin xyz="${-body_x/2.0} 0 ${-body_z/4.0}" rpy="0 0 ${pi}"/>
+  </joint>
+  <link name="ultrasound_rear_link">
+    <visual>
+      <origin xyz="0.005 0 0" rpy="0 ${pi/2.0} 0"/>
+      <geometry><cylinder length="0.010" radius="0.008"/></geometry>
+      <material name="xgo_silver"/>
+    </visual>
+  </link>
+
+  <!-- =================================================== -->
+  <!-- PHASE 2 SENSOR PLUGINS                              -->
+  <!-- Each gazebo reference block attaches a Gazebo       -->
+  <!-- sensor to that link. The plugin publishes to the    -->
+  <!-- topic chosen via ros/remapping.                     -->
+  <!-- =================================================== -->
+
+  <!-- Camera (RGB, 640x480 @ 30Hz, ~60deg FOV) -->
+  <gazebo reference="camera_link">
+    <!-- Sensor name "camera" + default plugin topics -> /camera/image_raw
+         and /camera/camera_info. The perception node (Phase 3) subscribes
+         to /camera/image_raw, so the topic naming has to match exactly. -->
+    <sensor type="camera" name="camera">
+      <always_on>true</always_on>
+      <update_rate>30.0</update_rate>
+      <visualize>false</visualize>
+      <camera>
+        <horizontal_fov>1.047</horizontal_fov>
+        <image>
+          <width>640</width>
+          <height>480</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.05</near>
+          <far>20.0</far>
+        </clip>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.005</stddev>
+        </noise>
+      </camera>
+      <plugin name="xgo_camera_controller" filename="libgazebo_ros_camera.so">
+        <!-- Publish images in the ROS optical convention frame. -->
+        <frame_name>camera_link_optical</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <!-- IMU (100Hz) -->
+  <gazebo reference="imu_link">
+    <sensor name="xgo_imu" type="imu">
+      <always_on>true</always_on>
+      <update_rate>100.0</update_rate>
+      <visualize>false</visualize>
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.0002</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.0002</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.0002</stddev></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></z>
+        </linear_acceleration>
+      </imu>
+      <plugin name="xgo_imu_plugin" filename="libgazebo_ros_imu_sensor.so">
+        <ros>
+          <remapping>~/out:=/imu/data</remapping>
+        </ros>
+        <initial_orientation_as_reference>false</initial_orientation_as_reference>
+        <frame_name>imu_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <!-- 2D LIDAR (360 samples, 0.15-8m, 10Hz) -->
+  <gazebo reference="laser_link">
+    <sensor type="ray" name="xgo_lidar">
+      <always_on>true</always_on>
+      <update_rate>10.0</update_rate>
+      <visualize>false</visualize>
+      <pose>0 0 0 0 0 0</pose>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>360</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.14159</min_angle>
+            <max_angle> 3.14159</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.15</min>
+          <max>8.0</max>
+          <resolution>0.01</resolution>
+        </range>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.01</stddev>
+        </noise>
+      </ray>
+      <plugin name="xgo_lidar_controller" filename="libgazebo_ros_ray_sensor.so">
+        <ros>
+          <remapping>~/out:=/scan</remapping>
+        </ros>
+        <output_type>sensor_msgs/LaserScan</output_type>
+        <frame_name>laser_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <!-- Ultrasound FRONT (sonar Range msg, 0.02-4m) -->
+  <gazebo reference="ultrasound_front_link">
+    <sensor type="ray" name="xgo_ultrasound_front">
+      <always_on>true</always_on>
+      <update_rate>10.0</update_rate>
+      <visualize>false</visualize>
+      <!-- Narrow cone of rays (~12deg) mimicking an HC-SR04. -->
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>7</samples>
+            <resolution>1</resolution>
+            <min_angle>-0.10</min_angle>
+            <max_angle> 0.10</max_angle>
+          </horizontal>
+          <vertical>
+            <samples>7</samples>
+            <resolution>1</resolution>
+            <min_angle>-0.10</min_angle>
+            <max_angle> 0.10</max_angle>
+          </vertical>
+        </scan>
+        <range>
+          <min>0.02</min>
+          <max>4.0</max>
+          <resolution>0.01</resolution>
+        </range>
+      </ray>
+      <plugin name="xgo_ultrasound_front_controller" filename="libgazebo_ros_ray_sensor.so">
+        <ros>
+          <remapping>~/out:=/ultrasound/front</remapping>
+        </ros>
+        <output_type>sensor_msgs/Range</output_type>
+        <radiation_type>ultrasound</radiation_type>
+        <frame_name>ultrasound_front_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <!-- Ground-truth odometry (Gazebo P3D plugin attached to base_link).
+       Publishes nav_msgs/Odometry on /odom at 30Hz. Sensor fusion (Agent 4)
+       subscribes to this. On real hardware /odom is published by the XGo
+       BLE node instead, so the topic contract stays the same. -->
+  <gazebo>
+    <plugin name="p3d_odom_controller" filename="libgazebo_ros_p3d.so">
+      <ros>
+        <remapping>odom:=/odom</remapping>
+      </ros>
+      <!-- URDF->SDF conversion collapses fixed joints; base_link is merged
+           into its parent base_footprint, so that's the live body name. -->
+      <body_name>base_footprint</body_name>
+      <frame_name>world</frame_name>
+      <update_rate>30.0</update_rate>
+      <xyz_offset>0 0 0</xyz_offset>
+      <rpy_offset>0 0 0</rpy_offset>
+      <gaussian_noise>0.005</gaussian_noise>
+    </plugin>
+  </gazebo>
+
+  <!-- /cmd_vel -> planar motion plugin. Phase 5 (action executor) drives
+       the robot in sim by publishing Twist on /cmd_vel; the legs are fixed
+       (Phase 1 deviation) so a holonomic planar_move stand-in is used.
+       Its own odom output is remapped away so it doesn't clobber the p3d
+       /odom topic. On real hardware /cmd_vel is consumed by the action
+       executor's xgolib bridge instead. -->
+  <gazebo>
+    <plugin name="planar_move_controller" filename="libgazebo_ros_planar_move.so">
+      <ros>
+        <remapping>cmd_vel:=/cmd_vel</remapping>
+        <remapping>odom:=/_unused/planar_odom</remapping>
+      </ros>
+      <update_rate>20</update_rate>
+      <publish_rate>20</publish_rate>
+      <odometry_frame>odom</odometry_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+      <covariance_x>0.0001</covariance_x>
+      <covariance_y>0.0001</covariance_y>
+      <covariance_yaw>0.01</covariance_yaw>
+    </plugin>
+  </gazebo>
+
+  <!-- Ultrasound REAR (same spec, faces -X via link rpy) -->
+  <gazebo reference="ultrasound_rear_link">
+    <sensor type="ray" name="xgo_ultrasound_rear">
+      <always_on>true</always_on>
+      <update_rate>10.0</update_rate>
+      <visualize>false</visualize>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>7</samples>
+            <resolution>1</resolution>
+            <min_angle>-0.10</min_angle>
+            <max_angle> 0.10</max_angle>
+          </horizontal>
+          <vertical>
+            <samples>7</samples>
+            <resolution>1</resolution>
+            <min_angle>-0.10</min_angle>
+            <max_angle> 0.10</max_angle>
+          </vertical>
+        </scan>
+        <range>
+          <min>0.02</min>
+          <max>4.0</max>
+          <resolution>0.01</resolution>
+        </range>
+      </ray>
+      <plugin name="xgo_ultrasound_rear_controller" filename="libgazebo_ros_ray_sensor.so">
+        <ros>
+          <remapping>~/out:=/ultrasound/rear</remapping>
+        </ros>
+        <output_type>sensor_msgs/Range</output_type>
+        <radiation_type>ultrasound</radiation_type>
+        <frame_name>ultrasound_rear_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+</robot>

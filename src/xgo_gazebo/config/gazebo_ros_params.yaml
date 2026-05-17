@@ -1,0 +1,13 @@
+# AIR-Agent: Gazebo / gazebo_ros parameter overrides.
+# These are loaded by the gazebo_ros nodes started in sim.launch.py.
+# Kept minimal for Phase 2 -- can be extended with physics tweaks or topic
+# remappings as later phases need them.
+
+gazebo:
+  ros__parameters:
+    use_sim_time: true
+
+# Future tunables (left here as documentation, currently unset):
+#   gazebo_ros_init.publish_clock: true
+#   physics_max_step_size: 0.001
+#   physics_real_time_update_rate: 1000.0

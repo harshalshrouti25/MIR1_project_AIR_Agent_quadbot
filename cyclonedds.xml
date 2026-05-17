@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  CycloneDDS configuration for AIR-Agent simulation (single host).
+  Original (preserved as cyclonedds.xml.original) hard-coded wlp4s0 which does
+  not exist on this machine. For simulation everything runs on one host, so we
+  bind to loopback to avoid multicast on physical interfaces.
+  When deploying to RB3 + dev machine, replace this with the multi-host config.
+-->
+<CycloneDDS xmlns="https://cdds.io/config">
+  <Domain id="any">
+    <General>
+      <Interfaces>
+        <NetworkInterface name="lo" priority="default" multicast="default"/>
+      </Interfaces>
+      <AllowMulticast>true</AllowMulticast>
+    </General>
+    <Discovery>
+      <ParticipantIndex>auto</ParticipantIndex>
+      <MaxAutoParticipantIndex>100</MaxAutoParticipantIndex>
+    </Discovery>
+  </Domain>
+</CycloneDDS>
